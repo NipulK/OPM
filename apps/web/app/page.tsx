@@ -1,3 +1,4 @@
+import { validOrigin } from "./connection";
 import Account from "./account";
 export const dynamic = "force-dynamic";
 export default function Home() {
@@ -7,8 +8,8 @@ export default function Home() {
   const preview = !url && !api && !publicKey;
   if (
     !preview &&
-    (!/^https:\/\//.test(url) ||
-      !/^https?:\/\//.test(api) ||
+    (!validOrigin(url) ||
+      !validOrigin(api) ||
       !publicKey.startsWith("sb_publishable_"))
   )
     return (
