@@ -104,6 +104,7 @@ export default function Workflows({
         throw Error("Permission denied.");
       apply(next, current, id, data, today, undo);
       localStorage.setItem(key, JSON.stringify(next));
+      window.dispatchEvent(new Event("openbase-change"));
       set(next);
       expand(false);
       warn("");

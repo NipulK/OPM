@@ -35,6 +35,8 @@ export function localRequest(
   state.revision ??= 0;
   function save(value: any) {
     localStorage.setItem(key, JSON.stringify(state));
+    if (typeof window !== "undefined")
+      window.dispatchEvent(new Event("openbase-change"));
     return value;
   }
   if (actor && path.startsWith("/onboarding"))
