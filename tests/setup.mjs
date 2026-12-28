@@ -128,6 +128,10 @@ test("Industry tools use named fields and support opting out", () => {
     ["Counter sales", ["002", 4, 50], "200"],
     ["Student fees", [2000, null], "—"],
   ];
+  assert.deepEqual(
+    [...core, ...allIndustry].filter((n) => calculation(collection(n))).sort(),
+    [...new Set(cases.map(([n]) => n))].sort(),
+  );
   for (const [name, values, expected] of cases) {
     const m = collection(name);
     assert(calculation(m));
