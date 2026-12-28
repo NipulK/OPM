@@ -1,0 +1,38 @@
+{
+  "name": "open-platform",
+  "private": true,
+  "scripts": {
+    "build": "prisma generate && tsc -p apps/api && next build apps/web --webpack",
+    "api": "node --env-file-if-exists=.env apps/api/dist/main.js",
+    "web": "node --env-file-if-exists=.env node_modules/next/dist/bin/next start apps/web",
+    "test": "node --experimental-strip-types --test tests/isolation.mjs tests/setup.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "@prisma/client": "^6",
+    "@supabase/supabase-js": "^2",
+    "helmet": "^8",
+    "lucide-react": "^0.548.0",
+    "next": "^16",
+    "prisma": "^6",
+    "react": "^19",
+    "react-dom": "^19",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "nypm": "0.6.2"
+  }
+}
