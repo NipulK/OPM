@@ -90,3 +90,12 @@ test("Password recovery uses the active session and propagates errors", async ()
     /Expired/,
   );
 });
+import { validOrigin } from "../apps/web/app/connection.ts";
+test("Only loopback origins can use plain HTTP", () => {
+  assert(validOrigin("http://127.0.0.1:54321"));
+  assert(validOrigin("http://localhost:4000"));
+  assert(validOrigin("https://example.supabase.co"));
+  assert(!validOrigin("http://localhost.example.com"));
+  assert(!validOrigin("https://example.org/path"));
+  assert(!validOrigin(""));
+});
