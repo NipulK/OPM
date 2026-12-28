@@ -1,3 +1,4 @@
+import { summarize } from "./overview";
 import { compatible, allowed, templates } from "./catalog";
 import "reflect-metadata";
 import {
@@ -229,6 +230,37 @@ class Api {
       });
       if (!result.count) throw new ConflictException("Reload before editing");
       return { ...w, modules: m };
+    });
+  }
+
+  @Get("spaces/:id/overview/:today")
+  overview(
+    @Headers("authorization") t: string,
+    @Param("id") id: string,
+    @Param("today") day: string,
+  ) {
+    const today = parse(z.iso.date(), day);
+    return scoped(t, async (tx, owner) => {
+      const space = await tx.workspace.findFirst({
+        where: { owner, id: parse(z.uuid(), id) },
+      });
+      if (!space) throw new NotFoundException();
+      const enabled = parse(modules, space.modules).filter((m) =>
+        allowed(m, "view"),
+      );
+      const rows = await tx.entry.findMany({
+        where: {
+          workspace: id,
+          parent: { owner },
+          module: { in: enabled.map((m) => m.name) },
+        },
+        select: { module: true, fields: true },
+        orderBy: { created: "desc" },
+      });
+      const groups = new Map<string, unknown[][]>();
+      for (const m of enabled) groups.set(m.name, []);
+      for (const r of rows) groups.get(r.module)?.push(r.fields as unknown[]);
+      return enabled.map((m) => summarize(m, groups.get(m.name)!, today));
     });
   }
   @Get("spaces/:id/:module") entries(
