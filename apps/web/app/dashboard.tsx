@@ -1,3 +1,4 @@
+import Workflows from "./workflows";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -46,11 +47,16 @@ function icon(name: string) {
 }
 export default function Dashboard({
   space,
+  local,
   load,
   open,
   settings,
 }: {
-  space: Pick<Setup, "name" | "category" | "details" | "modules">;
+  local: boolean;
+  space: { id: string } & Pick<
+    Setup,
+    "name" | "category" | "details" | "modules"
+  >;
   load: (day: string) => Promise<Summary[]>;
   open: (i: number, add?: boolean) => void;
   settings: () => void;
@@ -136,6 +142,16 @@ export default function Dashboard({
             );
           })}
         </div>
+      )}
+      {local && (
+        <Workflows
+          business={space}
+          today={today}
+          currency={space.details?.currency}
+          open={open}
+          settings={settings}
+          refresh={() => retry((x) => x + 1)}
+        />
       )}
       <section className="featureList">
         <div className="dashTitle">

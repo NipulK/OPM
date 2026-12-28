@@ -903,3 +903,68 @@ article h1,
   background: #e7f3ef;
   border-radius: 10px;
 }
+.dash .workflow {
+  border: 1px solid #a2c8bd;
+  padding-bottom: 18px;
+}
+.workflow h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workflow .dashTitle {
+  margin: 18px 0 0;
+}
+.workflow .dashTitle h2 {
+  margin: 0;
+}
+.workflow form,
+.workflow details,
+.workflow .low,
+.flowTotals {
+  margin-top: 16px;
+}
+.workflow form {
+  padding: 18px;
+  border-radius: 12px;
+  background: #f3f8f6;
+}
+.workflow .low {
+  background: #fff2d8;
+  color: #794513;
+  padding: 12px;
+  border-radius: 10px;
+}
+.flowTotals,
+.flowEntry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-top: 1px solid #d5e6de;
+  padding-top: 14px;
+}
+.flowTotals b {
+  color: #156251;
+}
+.flowEntry {
+  margin-top: 12px;
+}
+.workflow summary {
+  font-weight: 600;
+}
+.workflow select,
+.workflow form,
+.workflow label {
+  min-width: 0;
+  max-width: 100%;
+}
+.workflow form {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (max-width:530px) {
+  .workflow .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
