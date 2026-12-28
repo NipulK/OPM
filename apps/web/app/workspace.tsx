@@ -36,7 +36,11 @@ type Space = {
   modules: Feature[];
   details: Setup["details"];
 };
-type Row = { id: string; fields: (string | number | null)[] };
+type Row = {
+  operation?: string;
+  id: string;
+  fields: (string | number | null)[];
+};
 export default function Workspace({
   token,
   local,
@@ -377,16 +381,20 @@ export default function Workspace({
                           </td>
                         )}
                         <td>
-                          {allowed(mod, "edit") && (
-                            <button
-                              aria-label={"Edit " + r.fields[0]}
-                              onClick={() => {
-                                U(r);
-                                P("Edit record");
-                              }}
-                            >
-                              <Pencil />
-                            </button>
+                          {r.operation ? (
+                            <span>Linked sale</span>
+                          ) : (
+                            allowed(mod, "edit") && (
+                              <button
+                                aria-label={"Edit " + r.fields[0]}
+                                onClick={() => {
+                                  U(r);
+                                  P("Edit record");
+                                }}
+                              >
+                                <Pencil />
+                              </button>
+                            )
                           )}
                         </td>
                       </tr>
@@ -408,6 +416,7 @@ export default function Workspace({
           </>
         ) : (
           <Dashboard
+            local={local}
             key={space.id}
             space={space}
             load={(day) => request("/" + id + "/overview/" + day)}
@@ -469,6 +478,7 @@ export default function Workspace({
                       module: mod.name,
                       fields,
                       recordId: edit?.id,
+                      ...(local ? { original: edit?.fields } : {}),
                     });
                     R((old) =>
                       edit
@@ -600,6 +610,14 @@ function localRequest(path: string, data: any) {
     mod.fields.push(data.field);
     return save(space);
   }
+  if (data.recordId && rows.find((r) => r.id === data.recordId)?.operation)
+    throw Error("Reverse the linked sale from Overview instead.");
+  if (
+    data.recordId &&
+    JSON.stringify(rows.find((r) => r.id === data.recordId)?.fields) !==
+      JSON.stringify(data.original)
+  )
+    throw Error("This record changed. Reload before editing.");
   const row = {
     id: data.recordId ?? crypto.randomUUID(),
     fields: data.fields.map((v: string, i: number) =>
