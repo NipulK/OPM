@@ -49,3 +49,43 @@ test("Setup migration maps existing owners and isolates saved drafts", async () 
     await db.close();
   }
 });
+import { summarize, highlights } from "../apps/api/src/overview.ts";
+import { templates } from "../apps/api/src/catalog.ts";
+test("Each template shows up to three indicators for enabled sections", () => {
+  for (const [category, names] of Object.entries(templates)) {
+    const data = (names.length ? names : ["Jobs"]).map((n) =>
+      summarize(collection(n), [], "2026-12-29"),
+    );
+    const result = highlights(category, data);
+    assert(result.length > 0 && result.length <= 3);
+    assert(result.every((k) => data.some((s) => s.name === k.name)));
+  }
+});
+test("Overview totals include older stock and exclude future or undated orders", () => {
+  const day = "2026-12-29";
+  const stock = summarize(
+    collection("Fragrances"),
+    [...Array(105).fill(["A", "B", 2]), ["C", "D", null]],
+    day,
+  );
+  const orders = summarize(
+    collection("Orders"),
+    [
+      ["A", day, 1400],
+      ["B", "2026-12-31", 55],
+      ["C", null, 400],
+      ["D", "2026-11-30", 9],
+    ],
+    day,
+  );
+  assert.deepEqual(
+    highlights("Perfume shop", [orders, stock]).map((x) => x.value),
+    [106, 210, 1400],
+  );
+  assert.equal(stock.latest.length, 3);
+  assert.equal(
+    highlights("Retail", [summarize(collection("Products"), [["P"]], day)])[1]
+      .value,
+    null,
+  );
+});
