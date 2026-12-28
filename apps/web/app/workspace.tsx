@@ -22,6 +22,8 @@ import {
   Store,
   Blocks,
 } from "lucide-react";
+import Dashboard from "./dashboard";
+import { summarize } from "../../api/src/overview";
 import Wizard from "./setup";
 import {
   allowed,
@@ -471,37 +473,19 @@ export default function Workspace({
             </section>
           </>
         ) : (
-          <>
-            <h1>{space.name}</h1>
-            <p>
-              {[space.category, space.details?.country, space.details?.currency]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <h2>Overview</h2>
-            <div className="overview">
-              {space.modules.map((m, i) => {
-                const Icon = icons[i % icons.length];
-                return m.enabled === false ? null : (
-                  <button key={m.name} onClick={() => switchTo(id, i)}>
-                    <Icon />
-                    <b>{m.name}</b>
-                    <span>
-                      {m.fields.length} fields ·{" "}
-                      {allowed(m, "add")
-                        ? allowed(m, "edit")
-                          ? "Add and edit"
-                          : "Add"
-                        : allowed(m, "edit")
-                          ? "Edit"
-                          : "View only"}
-                    </span>
-                    <ArrowRight />
-                  </button>
-                );
-              })}
-            </div>
-          </>
+          <Dashboard
+            key={space.id}
+            space={space}
+            load={(day) => request("/" + id + "/overview/" + day)}
+            settings={() => configure(true)}
+            open={(i, add) => {
+              switchTo(id, i);
+              if (add) {
+                U(null);
+                P("Add record");
+              }
+            }}
+          />
         )}
       </article>
       {panel && (
@@ -645,6 +629,16 @@ function localRequest(path: string, data: any) {
   }
   const [, id, action] = path.split("/");
   const space = state.spaces.find((s) => s.id === id)!;
+  if (action === "overview" && path.split("/")[3])
+    return space.modules
+      .filter((m) => allowed(m, "view"))
+      .map((m) =>
+        summarize(
+          m,
+          (state.records[id + "/" + m.name] ?? []).map((r) => r.fields),
+          path.split("/")[3],
+        ),
+      );
   if (action === "settings" && data) {
     if (
       JSON.stringify(space.modules) !== JSON.stringify(data.before) ||
