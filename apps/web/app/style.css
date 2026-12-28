@@ -968,3 +968,71 @@ article h1,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.team {
+  overflow-wrap: anywhere;
+}
+.team h1 {
+  font-size: 32px;
+  margin: 0;
+}
+.team section {
+  padding: clamp(16px, 4%, 36px);
+}
+.team p {
+  margin: 4px 0 14px;
+}
+.team .pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.team form,
+.team label {
+  min-width: 0;
+}
+.team form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.employee,
+.teamActions,
+.rolePreview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.employee {
+  border-top: 1px solid #dae3de;
+  padding: 18px 0;
+}
+.employee p {
+  margin: 4px 0;
+}
+.teamActions button,
+.rolePreview button {
+  padding: 9px 12px;
+}
+.rolePreview {
+  background: #fff1d3;
+  color: #694614;
+  padding: 14px;
+  margin: 14px 0;
+  border-radius: 12px;
+}
+.rights > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(40px, 12%));
+  align-items: center;
+  text-align: center;
+  border-top: 1px solid #dce5e4;
+  padding: 13px 0;
+}
+.rights > div > :first-child {
+  text-align: left;
+}
+.team input[type="checkbox"] {
+  accent-color: #126453;
+  width: 17px;
+  height: 17px;
+  justify-self: center;
+  vertical-align: middle;
+}

@@ -1,3 +1,4 @@
+import { permitted, workflowAllowed } from "./permissions";
 import { useEffect, useState } from "react";
 import { Zap, ArrowRight } from "lucide-react";
 import {
@@ -15,6 +16,7 @@ function read(): Snapshot {
   return JSON.parse(localStorage.getItem(key) ?? '{"spaces":[],"records":{}}');
 }
 export default function Workflows({
+  actor,
   business: b,
   currency,
   today,
@@ -22,6 +24,7 @@ export default function Workflows({
   settings,
   refresh,
 }: {
+  actor: string;
   business: Business;
   currency?: string;
   today: string;
@@ -92,10 +95,13 @@ export default function Workflows({
         current = next.spaces.find((x) => x.id === b.id);
       if (
         !current ||
-        JSON.stringify(current.modules) !== JSON.stringify(b.modules) ||
+        JSON.stringify(permitted(current, actor)) !==
+          JSON.stringify(b.modules) ||
         JSON.stringify(rows(next, b, tool.source)) !== JSON.stringify(options)
       )
         throw Error("The business changed. Reload before continuing.");
+      if (!workflowAllowed(current, actor, tool.source) || (actor && undo))
+        throw Error("Permission denied.");
       apply(next, current, id, data, today, undo);
       localStorage.setItem(key, JSON.stringify(next));
       set(next);
@@ -119,7 +125,9 @@ export default function Workflows({
           <p>{tool.description}</p>
         </div>
         {!available ? (
-          <button onClick={settings}>Configure {tool.source}</button>
+          actor ? null : (
+            <button onClick={settings}>Configure {tool.source}</button>
+          )
         ) : !options.length ? (
           <button
             onClick={() =>
@@ -237,7 +245,7 @@ export default function Workflows({
                   {e.amount != null ? " · " + money(e.amount) : ""}
                 </p>
               </div>
-              {log.find((x) => x.item === e.item)?.id === e.id && (
+              {!actor && log.find((x) => x.item === e.item)?.id === e.id && (
                 <button
                   onClick={() =>
                     reverse === e.id ? save({}, e.item, e.id) : ask(e.id)

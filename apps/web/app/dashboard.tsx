@@ -47,11 +47,13 @@ function icon(name: string) {
 }
 export default function Dashboard({
   space,
+  actor,
   local,
   load,
   open,
   settings,
 }: {
+  actor: string;
   local: boolean;
   space: { id: string } & Pick<
     Setup,
@@ -145,6 +147,7 @@ export default function Dashboard({
       )}
       {local && (
         <Workflows
+          actor={actor}
           business={space}
           today={today}
           currency={space.details?.currency}
@@ -153,13 +156,16 @@ export default function Dashboard({
           refresh={() => retry((x) => x + 1)}
         />
       )}
+      {!features.length && <p>No features are assigned to this employee.</p>}
       <section className="featureList">
         <div className="dashTitle">
           <h2>Business features</h2>
-          <button onClick={settings}>
-            <SlidersHorizontal />
-            Customize
-          </button>
+          {!actor && (
+            <button onClick={settings}>
+              <SlidersHorizontal />
+              Customize
+            </button>
+          )}
         </div>
         <div className="featureRow captions">
           <span>Feature</span>
@@ -195,7 +201,7 @@ export default function Dashboard({
                   "Search",
                   allowed(m, "add") && "Add",
                   allowed(m, "edit") && "Edit",
-                  "Add field",
+                  !actor && "Add field",
                   m.calculate !== false && calculation(m),
                 ]
                   .filter(Boolean)

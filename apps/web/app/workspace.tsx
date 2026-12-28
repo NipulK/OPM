@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import {
   Users,
@@ -18,25 +18,28 @@ import {
   Blocks,
 } from "lucide-react";
 import Dashboard from "./dashboard";
-import { summarize } from "../../api/src/overview";
+import Team from "./team";
+import { searchRows, localRequest } from "./local";
+import { permitted, workflowAllowed, type Employee } from "./permissions";
+import { tools } from "./operations";
 import Wizard from "./setup";
 import {
   allowed,
   calculation,
   result,
-  compatible,
   unique,
   type Setup,
   type Feature,
 } from "../../api/src/catalog";
-type Space = {
+export type Space = {
+  team?: Employee[];
   id: string;
   name: string;
   category: string;
   modules: Feature[];
   details: Setup["details"];
 };
-type Row = {
+export type Row = {
   operation?: string;
   id: string;
   fields: (string | number | null)[];
@@ -62,11 +65,19 @@ export default function Workspace({
     [message, E] = useState(""),
     [busy, B] = useState(false),
     [loaded, L] = useState(false);
-  const space = spaces.find((s) => s.id === id),
+  const [actor, as] = useState("");
+  const ownerSpace = spaces.find((s) => s.id === id);
+  const space = useMemo(
+      () =>
+        ownerSpace && actor
+          ? { ...ownerSpace, modules: permitted(ownerSpace, actor) }
+          : ownerSpace,
+      [ownerSpace, actor],
+    ),
     mod = space?.modules[index];
   async function request(path: string, data?: unknown) {
     const setup = path.startsWith("/onboarding");
-    if (local) return localRequest(path, data);
+    if (local) return localRequest(path, data, actor, id);
     const res = await fetch(api + (setup ? "" : "/spaces") + path, {
       headers: {
         Authorization: "Bearer " + token,
@@ -152,18 +163,32 @@ export default function Workspace({
   const computed =
     mod && mod.calculate !== false ? calculation(mod) : undefined;
   const today = new Date().toLocaleDateString("sv-SE");
-  const visible = rows.filter((r) =>
-    [...r.fields, computed && mod ? result(mod, r.fields, today) : ""]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
+  const visible = searchRows(rows, query, computed ? mod : undefined, today);
   const icons = [Users, CalendarDays, Wallet, Package, Briefcase, BookOpen];
   const brand = (
     <strong>
       <Layers /> Openbase
     </strong>
   );
+  useEffect(() => {
+    if (!local) return;
+    function sync(e: StorageEvent) {
+      if (e.key !== "openbase-preview-1" && e.key !== null) return;
+      const latest = localRequest("/onboarding", undefined).spaces as Space[];
+      if (
+        actor &&
+        !latest
+          .find((s) => s.id === id)
+          ?.team?.some((x) => x.id === actor && x.active)
+      )
+        as("");
+      S(latest);
+      switchTo(id);
+      configure(false);
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [id, actor, local]);
   if (!loaded)
     return (
       <main>
@@ -223,7 +248,7 @@ export default function Workspace({
     <div className="shell">
       <div className="rail">
         {brand}
-        {spaces.length > 1 && (
+        {!actor && spaces.length > 1 && (
           <select
             aria-label="Workspace"
             value={id}
@@ -263,10 +288,21 @@ export default function Workspace({
             );
           })}
         </div>
-        <button onClick={() => configure(true)}>
-          <Columns3 />
-          Feature settings
-        </button>
+        {local && !actor && (
+          <button
+            className={index === -2 ? "active" : ""}
+            onClick={() => switchTo(id, -2)}
+          >
+            <Users />
+            Team & access
+          </button>
+        )}
+        {!actor && (
+          <button onClick={() => configure(true)}>
+            <Columns3 />
+            Feature settings
+          </button>
+        )}
         <div className="foot">
           {local ? (
             <button onClick={signOut}>Exit local demo</button>
@@ -289,7 +325,36 @@ export default function Workspace({
           )}
         </div>
         {message && !panel && <p role="alert">{message}</p>}
-        {space && mod ? (
+        {actor && (
+          <div className="rolePreview">
+            Previewing {space.team?.find((e) => e.id === actor)?.name} · Changes
+            affect local records
+            <button
+              onClick={() => {
+                as("");
+                switchTo(id, -2);
+              }}
+            >
+              Return to owner
+            </button>
+          </div>
+        )}
+        {local && !actor && index === -2 ? (
+          <Team
+            space={space}
+            save={(person) => {
+              const updated = localRequest("/" + id + "/team", {
+                person,
+                before: space.team ?? [],
+              });
+              S(spaces.map((s) => (s.id === id ? updated : s)));
+            }}
+            preview={(next) => {
+              as(next);
+              switchTo(id);
+            }}
+          />
+        ) : space && mod ? (
           <>
             <div className="bar heading">
               <h1>{mod.name}</h1>
@@ -346,10 +411,12 @@ export default function Workspace({
                     onChange={(e) => Q(e.target.value)}
                   />
                 </label>
-                <button onClick={() => P("Add field")}>
-                  <Columns3 />
-                  Add field
-                </button>
+                {!actor && (
+                  <button onClick={() => P("Add field")}>
+                    <Columns3 />
+                    Add field
+                  </button>
+                )}
               </div>
               <div className="scroll">
                 <table>
@@ -416,8 +483,12 @@ export default function Workspace({
           </>
         ) : (
           <Dashboard
-            local={local}
-            key={space.id}
+            local={
+              local &&
+              workflowAllowed(ownerSpace!, actor, tools[space.category]?.source)
+            }
+            actor={actor}
+            key={space.id + actor}
             space={space}
             load={(day) => request("/" + id + "/overview/" + day)}
             settings={() => configure(true)}
@@ -541,90 +612,4 @@ export default function Workspace({
       )}
     </div>
   );
-}
-function localRequest(path: string, data: any) {
-  const key = "openbase-preview-1";
-  const state: {
-    spaces: Space[];
-    records: Record<string, Row[]>;
-    draft?: Setup;
-    revision: number;
-  } = JSON.parse(localStorage.getItem(key) || "null") ?? {
-    spaces: [],
-    records: {},
-    revision: 0,
-  };
-  state.revision ??= 0;
-  function save(value: any) {
-    localStorage.setItem(key, JSON.stringify(state));
-    return value;
-  }
-  if (path === "/onboarding") return state;
-  if (path.startsWith("/onboarding/")) {
-    if (state.spaces.length || state.revision !== data.revision)
-      throw Error("Setup changed. Reload to continue.");
-    state.revision++;
-    if (path.endsWith("/draft")) {
-      state.draft = data.draft;
-      return save({ revision: state.revision });
-    }
-    const { step, ...rest } = data.draft;
-    const space = { ...rest, id: crypto.randomUUID() };
-    state.spaces.push(space);
-    delete state.draft;
-    return save(space);
-  }
-  const [, id, action] = path.split("/");
-  const space = state.spaces.find((s) => s.id === id)!;
-  if (action === "overview" && path.split("/")[3])
-    return space.modules
-      .filter((m) => allowed(m, "view"))
-      .map((m) =>
-        summarize(
-          m,
-          (state.records[id + "/" + m.name] ?? []).map((r) => r.fields),
-          path.split("/")[3],
-        ),
-      );
-  if (action === "settings" && data) {
-    if (
-      JSON.stringify(space.modules) !== JSON.stringify(data.before) ||
-      !compatible(space.modules, data.modules)
-    )
-      throw Error("Reload before changing settings.");
-    space.modules = data.modules;
-    return save(space);
-  }
-  const name = data?.module ?? decodeURIComponent(action);
-  const mod = space.modules.find((m) => m.name === name)!;
-  if (
-    !allowed(
-      mod,
-      !data || action === "fields" ? "view" : data.recordId ? "edit" : "add",
-    )
-  )
-    throw Error("This action is disabled.");
-  const rows = (state.records[id + "/" + name] ??= []);
-  if (!data) return rows.slice(0, 100);
-  if (action === "fields") {
-    mod.fields.push(data.field);
-    return save(space);
-  }
-  if (data.recordId && rows.find((r) => r.id === data.recordId)?.operation)
-    throw Error("Reverse the linked sale from Overview instead.");
-  if (
-    data.recordId &&
-    JSON.stringify(rows.find((r) => r.id === data.recordId)?.fields) !==
-      JSON.stringify(data.original)
-  )
-    throw Error("This record changed. Reload before editing.");
-  const row = {
-    id: data.recordId ?? crypto.randomUUID(),
-    fields: data.fields.map((v: string, i: number) =>
-      !v ? null : mod.fields[i].type === "number" ? Number(v) : v,
-    ),
-  };
-  if (data.recordId) rows[rows.findIndex((r) => r.id === row.id)] = row;
-  else rows.unshift(row);
-  return save(row);
 }
