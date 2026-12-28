@@ -145,3 +145,28 @@ test("Inactive employees and unassigned features are blocked, email is unique", 
   call("", "team", { before: b.team, person: user });
   assert.deepEqual(call(user.id, "Members"), []);
 });
+test("Subscription writes require owner access and reject stale choices", () => {
+  const b = seed("Gym", [collection("Members")]);
+  const change = { type: "choose", tier: "Starter", cycle: "Monthly" };
+  assert.throws(() => call("Manager", "subscription", { change }), /Owner/);
+  const updated = call("", "subscription", { change });
+  assert.equal(updated.subscription.tier, "Starter");
+  assert.throws(() => call("", "subscription", { change }), /changed/);
+  assert.throws(
+    () =>
+      call("", "team", {
+        before: b.team,
+        person: { ...b.team[0], id: "new", email: "new@example.test" },
+      }),
+    /seats/,
+  );
+  assert.throws(
+    () =>
+      call("", "settings", {
+        before: b.modules,
+        modules: [...b.modules, ...["a", "b", "c", "d", "e"].map(collection)],
+      }),
+    /features/,
+  );
+  assert.equal(localRequest("/onboarding").spaces[0].modules.length, 1);
+});
