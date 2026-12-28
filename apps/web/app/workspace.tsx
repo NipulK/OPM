@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
+
 import {
   Users,
   CalendarDays,
@@ -13,13 +13,8 @@ import {
   Pencil,
   X,
   Layers,
-  ArrowRight,
   Plus,
   LogOut,
-  Dumbbell,
-  Coffee,
-  GraduationCap,
-  Store,
   Blocks,
 } from "lucide-react";
 import Dashboard from "./dashboard";
@@ -43,21 +38,17 @@ type Space = {
 };
 type Row = { id: string; fields: (string | number | null)[] };
 export default function Workspace({
-  url,
+  token,
+  local,
   api,
-  publicKey,
+  signOut,
 }: {
-  url: string;
+  token: string;
+  local: boolean;
   api: string;
-  publicKey: string;
+  signOut: () => Promise<void>;
 }) {
-  const local = !url && !api && !publicKey;
-  const client = useMemo(
-    () => (url && publicKey && api ? createClient(url, publicKey) : null),
-    [url, publicKey, api],
-  );
-  const [token, T] = useState(""),
-    [spaces, S] = useState<Space[]>([]),
+  const [spaces, S] = useState<Space[]>([]),
     [id, I] = useState(""),
     [index, M] = useState(-1),
     [draft, setDraft] = useState<Setup>(),
@@ -69,24 +60,6 @@ export default function Workspace({
     [loaded, L] = useState(false);
   const space = spaces.find((s) => s.id === id),
     mod = space?.modules[index];
-  useEffect(() => {
-    const sub = client?.auth.onAuthStateChange((_, session) => {
-      T(session?.access_token || "");
-      if (!session) {
-        S([]);
-        I("");
-        L(false);
-        M(-1);
-        configure(false);
-        P("");
-        E("");
-        Q("");
-        U(null);
-        R([]);
-      }
-    });
-    return () => sub?.data.subscription.unsubscribe();
-  }, [client]);
   async function request(path: string, data?: unknown) {
     const setup = path.startsWith("/onboarding");
     if (local) return localRequest(path, data);
@@ -163,9 +136,6 @@ export default function Workspace({
   const [query, Q] = useState(""),
     [panel, P] = useState(""),
     [edit, U] = useState<Row | null>(null);
-  useEffect(() => {
-    if (local) T("local");
-  }, [local]);
   function switchTo(next: string, i = -1) {
     I(next);
     M(i);
@@ -190,67 +160,6 @@ export default function Workspace({
       <Layers /> Openbase
     </strong>
   );
-  if (!token && !local)
-    return (
-      <>
-        {" "}
-        <header>{brand}</header>
-        <main>
-          {message && <p role="alert">{message}</p>}
-          <section className="login">
-            <aside>
-              <small>BUSINESS WORKSPACE</small>
-              <h1>
-                Run your business
-                <br />
-                your way.
-              </h1>
-              <p>
-                Choose a template, add your own fields, and keep your team’s
-                records together.
-              </p>
-              <div className="tiles">
-                {[Dumbbell, Coffee, GraduationCap, Store, Blocks].map(
-                  (Icon, i) => (
-                    <span key={i}>
-                      <Icon />
-                    </span>
-                  ),
-                )}
-              </div>
-            </aside>
-            <form
-              onSubmit={form(async (f) => {
-                const { error } = await client!.auth.signInWithOtp({
-                  email: String(f.get("email")),
-                  options: { emailRedirectTo: location.origin },
-                });
-                if (error) throw error;
-                E("Check your inbox for a sign-in link.");
-              })}
-            >
-              <h2>Sign in or register</h2>
-              <label>
-                Work email
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  placeholder="you@business.com"
-                />
-              </label>
-              <button className="cta" disabled={busy || !client}>
-                Email me a link <ArrowRight size={18} />
-              </button>
-              {!client && (
-                <p>Sign-in is unavailable until the server is configured.</p>
-              )}
-            </form>
-          </section>
-        </main>
-      </>
-    );
-
   if (!loaded)
     return (
       <main>
@@ -258,6 +167,7 @@ export default function Workspace({
           <>
             {message}
             <button onClick={() => location.reload()}>Retry</button>
+            <button onClick={signOut}>Sign out</button>
           </>
         ) : (
           "Opening workspace…"
@@ -278,7 +188,7 @@ export default function Workspace({
               }
             : draft
         }
-        exit={() => (settings ? configure(false) : client?.auth.signOut())}
+        exit={() => (settings ? configure(false) : signOut())}
         save={async (d, finish) => {
           if (settings) {
             if (!finish) return;
@@ -355,9 +265,9 @@ export default function Workspace({
         </button>
         <div className="foot">
           {local ? (
-            "Local preview · This browser only"
+            <button onClick={signOut}>Exit local demo</button>
           ) : (
-            <button onClick={() => client?.auth.signOut()}>
+            <button onClick={() => signOut()}>
               <LogOut />
               Sign out
             </button>

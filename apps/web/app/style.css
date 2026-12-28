@@ -868,3 +868,38 @@ article h1,
   border-radius: 10px;
   padding: 14px;
 }
+.account form {
+  padding: 9%;
+  gap: 15px;
+}
+.account h2,
+.account form p {
+  margin: 0;
+}
+.account aside {
+  align-self: stretch;
+}
+.authLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.authLinks button {
+  padding: 4px 0;
+  border: none;
+  color: #126453;
+  font-weight: 600;
+  font-size: 14px;
+}
+.authLinks button:hover {
+  text-decoration: underline;
+}
+.account form p {
+  font-size: 14px;
+}
+.account .previewNote,
+.account [role="status"] {
+  padding: 12px;
+  background: #e7f3ef;
+  border-radius: 10px;
+}
