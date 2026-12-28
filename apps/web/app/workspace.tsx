@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo } from "react";
 
 import {
+  CreditCard,
   Bell,
   Users,
   CalendarDays,
@@ -20,6 +21,8 @@ import {
 } from "lucide-react";
 import Dashboard from "./dashboard";
 import Notifications, { useInbox } from "./notifications";
+import Plans from "./subscription";
+import type { Subscription } from "./plans";
 import Reports from "./reports";
 import Team from "./team";
 import { searchRows, localRequest } from "./local";
@@ -35,6 +38,7 @@ import {
   type Feature,
 } from "../../api/src/catalog";
 export type Space = {
+  subscription?: Subscription;
   team?: Employee[];
   id: string;
   name: string;
@@ -329,6 +333,15 @@ export default function Workspace({
             Team & access
           </button>
         )}
+        {local && !actor && (
+          <button
+            className={index === -5 ? "active" : ""}
+            onClick={() => switchTo(id, -5)}
+          >
+            <CreditCard />
+            Subscription
+          </button>
+        )}
         {!actor && (
           <button onClick={() => configure(true)}>
             <Columns3 />
@@ -371,14 +384,28 @@ export default function Workspace({
             </button>
           </div>
         )}
-        {local && index === -4 ? (
+        {local && !actor && index === -5 ? (
+          <Plans
+            space={space}
+            today={today}
+            save={(change) => {
+              const updated = localRequest("/" + id + "/subscription", {
+                before: space.subscription,
+                change,
+              });
+              S(spaces.map((s) => (s.id === id ? updated : s)));
+            }}
+          />
+        ) : local && index === -4 ? (
           <Notifications
             key={space.id + actor}
             inbox={inbox}
-            open={(name) =>
+            open={(name, plan) =>
               switchTo(
                 id,
-                space.modules.findIndex((m) => m.name === name),
+                plan && !actor
+                  ? -5
+                  : space.modules.findIndex((m) => m.name === name),
               )
             }
           />
