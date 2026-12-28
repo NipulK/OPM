@@ -46,6 +46,7 @@ const modules = z
   .array(
     z.object({
       name: label,
+      calculate: z.boolean().optional(),
       enabled: z.boolean().optional(),
       add: z.boolean().optional(),
       edit: z.boolean().optional(),
