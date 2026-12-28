@@ -54,3 +54,21 @@ With no environment file, open http://localhost:3480 for the account preview or 
 For an isolated local Supabase installation, use its loopback origin and sb_publishable_ key, apply migrations 001 through 003 once in order to a fresh database, set a password for platform_runtime and use that role for DATABASE_URL. Keep credentials in the ignored .env. Use API_URL=http://localhost:4000, WEB_ORIGIN=http://localhost:3480 and PORT=4000. Enable email confirmation and allow both http://localhost:3480/ and http://localhost:3480/?recovery=1 as redirect destinations. Use a local mail catcher for test links. Launch npm run api and npm run web -- -H 127.0.0.1 -p 3480 separately after building.
 
 Test signup, email confirmation, password login, resend, magic link, recovery, password change and sign-out with disposable accounts. Verify that a second owner cannot access the first owner's business. npm test uses simulated auth responses and an ephemeral database. It does not replace integration testing.
+
+## Phase 5 local workflows
+
+Open Overview in the local demo. Enable editing for the source collection and add a sample record first. Use the dashboard action to run the workflow. Manual record edits do not run workflows.
+
+| Category | Source | Action |
+| --- | --- | --- |
+| Perfume shop | Bottle stock | Sell a decant, increase used ml and calculate proportional liquid cost plus packaging |
+| Retail and Café | Products | Sell whole units using the stored price and entered unit cost |
+| Gym | Members | Extend renewal date and reactivate membership |
+| Education | Student fees | Apply a payment within the outstanding balance |
+| Custom | Invoices | Apply an invoice payment |
+| Garage | Repairs | Progress from Pending to Inspection, In repair and Completed |
+| Salon | Stylist schedule | Schedule an existing entry and check for overlapping times |
+
+Sales create a linked order when Orders and Add are enabled. Use Workflow history to reverse the latest unchanged operation for a record. Reversing a linked sale requires editing access to Orders. Monthly workflow totals cover only confirmed, unreversed actions and exclude unrelated manual records. Stock warnings use the last active sale threshold for each item.
+
+These actions use browser storage, do not charge customers and are unavailable in cloud mode. Use a single tab and sample data. A future server implementation needs database transactions, idempotency and owner checks before multi-user use.
