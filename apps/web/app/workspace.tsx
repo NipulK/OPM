@@ -18,6 +18,7 @@ import {
   Blocks,
 } from "lucide-react";
 import Dashboard from "./dashboard";
+import Reports from "./reports";
 import Team from "./team";
 import { searchRows, localRequest } from "./local";
 import { permitted, workflowAllowed, type Employee } from "./permissions";
@@ -65,6 +66,7 @@ export default function Workspace({
     [message, E] = useState(""),
     [busy, B] = useState(false),
     [loaded, L] = useState(false);
+  const [reportEntry, selectEntry] = useState(-1);
   const [actor, as] = useState("");
   const ownerSpace = spaces.find((s) => s.id === id);
   const space = useMemo(
@@ -244,6 +246,7 @@ export default function Workspace({
         }}
       />
     );
+  const entryMod = index === -3 ? space.modules[reportEntry] : mod;
   return (
     <div className="shell">
       <div className="rail">
@@ -288,6 +291,15 @@ export default function Workspace({
             );
           })}
         </div>
+        {local && !actor && (
+          <button
+            className={index === -3 ? "active" : ""}
+            onClick={() => switchTo(id, -3)}
+          >
+            <Wallet />
+            Financial reports
+          </button>
+        )}
         {local && !actor && (
           <button
             className={index === -2 ? "active" : ""}
@@ -339,7 +351,19 @@ export default function Workspace({
             </button>
           </div>
         )}
-        {local && !actor && index === -2 ? (
+        {local && !actor && index === -3 ? (
+          <Reports
+            space={space}
+            db={localRequest("/onboarding", undefined)}
+            today={today}
+            settings={() => configure(true)}
+            open={(i) => {
+              selectEntry(i);
+              U(null);
+              P("Add record");
+            }}
+          />
+        ) : local && !actor && index === -2 ? (
           <Team
             space={space}
             save={(person) => {
@@ -506,7 +530,9 @@ export default function Workspace({
         <div className="veil">
           <section role="dialog" aria-label={panel}>
             <div className="bar">
-              <h2>{panel}</h2>
+              <h2>
+                {index === -3 ? "Add " + entryMod?.name.toLowerCase() : panel}
+              </h2>
               <button
                 disabled={busy}
                 aria-label="Close"
@@ -522,16 +548,16 @@ export default function Workspace({
             <form
               onSubmit={form(async (f) => {
                 const name = String(f.get("name") || "").trim();
-                if (space && mod) {
+                if (space && entryMod) {
                   if (panel === "Add field") {
                     if (
                       !name ||
-                      !unique([...mod.fields.map((f) => f.name), name]) ||
-                      mod.fields.length >= 30
+                      !unique([...entryMod.fields.map((f) => f.name), name]) ||
+                      entryMod.fields.length >= 30
                     )
                       throw Error("Check field name or limit.");
                     const updated = await request("/" + id + "/fields", {
-                      module: mod.name,
+                      module: entryMod.name,
                       field: {
                         name,
                         type: f.get("type"),
@@ -543,10 +569,12 @@ export default function Workspace({
                     const fields = f
                       .getAll("value")
                       .map((v) => String(v).trim());
-                    if (fields.some((v, i) => !v && mod.fields[i].required))
+                    if (
+                      fields.some((v, i) => !v && entryMod.fields[i].required)
+                    )
                       throw Error("Fill all required fields.");
                     const row = await request("/" + id + "/records", {
-                      module: mod.name,
+                      module: entryMod.name,
                       fields,
                       recordId: edit?.id,
                       ...(local ? { original: edit?.fields } : {}),
@@ -563,7 +591,7 @@ export default function Workspace({
               })}
             >
               {panel.endsWith("record") ? (
-                mod?.fields.map((f, i) => (
+                entryMod?.fields.map((f, i) => (
                   <label key={f.name}>
                     {f.name}
                     {f.required ? " *" : ""}
@@ -574,8 +602,22 @@ export default function Workspace({
                         f.name === "Start time" ? "HH:MM" : undefined
                       }
                       step="any"
-                      defaultValue={edit?.fields[i] ?? ""}
-                      required={f.required}
+                      defaultValue={
+                        edit?.fields[i] ??
+                        (!edit &&
+                        f.name === "Date" &&
+                        ["Other income", "Expenses"].includes(entryMod.name)
+                          ? today
+                          : "")
+                      }
+                      required={
+                        f.required ||
+                        (index === -3 && ["Date", "Amount"].includes(f.name))
+                      }
+                      min={index === -3 && f.name === "Amount" ? 0 : undefined}
+                      max={
+                        index === -3 && f.name === "Date" ? today : undefined
+                      }
                       maxLength={500}
                     />
                   </label>
