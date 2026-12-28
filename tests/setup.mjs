@@ -89,3 +89,53 @@ test("Overview totals include older stock and exclude future or undated orders",
     null,
   );
 });
+import {
+  choices,
+  group,
+  result,
+  calculation,
+  industry,
+  core,
+  allIndustry,
+} from "../apps/api/src/catalog.ts";
+test("Business-specific recommendations, shared features and custom sections stay distinct", () => {
+  for (const category of Object.keys(templates)) {
+    const selected = choices(category, [collection("Local projects")]);
+    assert.deepEqual(selected.custom, ["Local projects"]);
+    assert.deepEqual(selected.core, core);
+    assert.deepEqual(selected.recommended, industry[category]);
+    for (const n of templates[category])
+      assert([...core, ...selected.recommended].includes(n));
+  }
+  assert.equal(group("Local projects"), "Custom");
+  assert.equal(
+    new Set([...core, ...allIndustry]).size,
+    core.length + allIndustry.length,
+  );
+});
+test("Industry tools use named fields and support opting out", () => {
+  const cases = [
+    ["Members", ["Basic", "2026-01-01", "Active"], "Overdue"],
+    ["Café bills", ["A", 500, 50, 20], "470"],
+    ["Exams", ["Maths", 25, 40], "62.5%"],
+    ["Stock alerts", [5, 5], "Reorder"],
+    ["Repair estimates", ["A", 400, 200], "600"],
+    ["Stylist schedule", ["A", "2026-01-01", "23:45", 30], "00:15 +1d"],
+    ["Decants", [100, 10000, 5, 50, 800], "250 / 50"],
+    ["Decants", [0, 10000, 5, 50, 800], "—"],
+    ["Bottle stock", [100, 15], "85"],
+    ["Invoices", ["2026-12-29", 1000, 200], "800"],
+    ["Counter sales", ["002", 4, 50], "200"],
+    ["Student fees", [2000, null], "—"],
+  ];
+  for (const [name, values, expected] of cases) {
+    const m = collection(name);
+    assert(calculation(m));
+    assert.equal(result(m, ["Test", ...values], "2026-12-29"), expected, name);
+    assert.equal(
+      result({ ...m, calculate: false }, ["Test", ...values], "2026-12-29"),
+      "—",
+    );
+  }
+  assert.equal(calculation({ name: "Decants", fields: [] }), undefined);
+});
