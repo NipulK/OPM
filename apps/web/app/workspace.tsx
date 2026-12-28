@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo } from "react";
 
 import {
+  Bell,
   Users,
   CalendarDays,
   Columns3,
@@ -18,6 +19,7 @@ import {
   Blocks,
 } from "lucide-react";
 import Dashboard from "./dashboard";
+import Notifications, { useInbox } from "./notifications";
 import Reports from "./reports";
 import Team from "./team";
 import { searchRows, localRequest } from "./local";
@@ -77,6 +79,7 @@ export default function Workspace({
       [ownerSpace, actor],
     ),
     mod = space?.modules[index];
+  const inbox = useInbox(local ? space : undefined, actor);
   async function request(path: string, data?: unknown) {
     const setup = path.startsWith("/onboarding");
     if (local) return localRequest(path, data, actor, id);
@@ -273,6 +276,23 @@ export default function Workspace({
           <Blocks />
           Overview
         </button>
+        {local && (
+          <button
+            className={index === -4 ? "active" : ""}
+            onClick={() => switchTo(id, -4)}
+          >
+            <Bell />
+            Notifications
+            {inbox.unread > 0 && (
+              <span
+                className="alertCount"
+                aria-label={inbox.unread + " unread"}
+              >
+                {inbox.unread}
+              </span>
+            )}
+          </button>
+        )}
         <small>COLLECTIONS</small>
         <div className="links">
           {space?.modules.map((m, i) => {
@@ -351,7 +371,18 @@ export default function Workspace({
             </button>
           </div>
         )}
-        {local && !actor && index === -3 ? (
+        {local && index === -4 ? (
+          <Notifications
+            key={space.id + actor}
+            inbox={inbox}
+            open={(name) =>
+              switchTo(
+                id,
+                space.modules.findIndex((m) => m.name === name),
+              )
+            }
+          />
+        ) : local && !actor && index === -3 ? (
           <Reports
             space={space}
             db={localRequest("/onboarding", undefined)}

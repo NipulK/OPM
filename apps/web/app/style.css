@@ -1212,3 +1212,118 @@ article h1,
     color: black;
   }
 }
+.alertCount {
+  background: #b9f4cb;
+  color: #123932;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 24px;
+  margin-left: auto;
+  padding: 3px 7px;
+}
+.inbox {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.inbox h1 {
+  font-size: 32px;
+  margin: 0;
+}
+.inbox p {
+  margin: 6px 0;
+}
+.reminderTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 12px;
+}
+.reminderTools details {
+  background: white;
+  border: 1px solid #d9e3df;
+  min-width: 0;
+}
+.reminderTools summary {
+  font-weight: 650;
+  color: #145948;
+}
+.reminderTools form {
+  margin-top: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.reminderTools label {
+  min-width: 0;
+}
+.alertTabs,
+.noticeActions,
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.alertTabs {
+  margin: 24px 0 14px;
+}
+.inbox button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.alertTabs button[aria-pressed="true"] {
+  background: #145948;
+  color: white;
+}
+.inbox section {
+  padding: 0;
+  border-radius: 16px;
+}
+.notice {
+  justify-content: space-between;
+  padding: 20px;
+  gap: 14px;
+  background: #f2fbf6;
+  border-left: 4px solid #148366;
+}
+.notice + .notice {
+  border-top: 1px solid #dce7e0;
+}
+.notice.seen {
+  background: white;
+  border-left-color: transparent;
+}
+.notice h3 {
+  margin: 7px 0 0;
+  font-size: 17px;
+}
+.notice small {
+  letter-spacing: 0.4px;
+  color: #326657;
+}
+.noticeActions {
+  min-width: 0;
+}
+.emptyAlerts {
+  text-align: center;
+  padding: 48px 20px;
+}
+.emptyAlerts h2 {
+  font-size: 20px;
+  margin: 12px 0;
+}
+@container (max-width:540px) {
+  .reminderTools {
+    grid-template-columns: 1fr;
+  }
+  .inbox button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .notice {
+    padding: 14px;
+  }
+}
+@media (max-width: 540px) {
+  .rail button:has(.alertCount) {
+    grid-column: 1/-1;
+  }
+}
