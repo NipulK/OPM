@@ -5,7 +5,7 @@
     "build": "prisma generate && tsc -p apps/api && next build apps/web --webpack",
     "api": "node --env-file-if-exists=.env apps/api/dist/main.js",
     "web": "node --env-file-if-exists=.env node_modules/next/dist/bin/next start apps/web",
-    "test": "node --experimental-strip-types --test tests/isolation.mjs tests/setup.mjs tests/accounts.mjs"
+    "test": "node --experimental-strip-types --test tests/isolation.mjs tests/setup.mjs tests/accounts.mjs tests/operations.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11",
