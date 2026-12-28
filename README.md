@@ -92,3 +92,11 @@ The report sums unreversed workflow receipts, Membership payments and Other inco
 Notifications is an in-app inbox for the local demo. It checks visible collections after record changes, on focus and every minute while open. Use New reminder for personal dates, Tomorrow to snooze an alert until the next local day, and Later to review scheduled reminders. Preferences and read states are separate for each business and employee preview. Personal reminders do not send messages or run in the background.
 
 Alert settings default to seven days ahead, five units and ten ml. Explicit reorder levels take precedence, followed by the latest unreversed sale threshold. Open kitchen orders, repairs awaiting inspection, upcoming bookings, salon schedules, membership renewals, invoice balances and student fees have built-in rules. Add a date field named Due date for custom deadlines. A blank paid amount is treated as zero. Resolved record alerts disappear automatically.
+
+## Phase 9 local subscription preview
+
+Open Subscription as the demo owner. Existing demos have no plan until the owner opts in. The sample Starter, Growth and Business tiers allow 5/12/20 enabled collections and 2/8/25 active employees respectively. The owner is excluded. The separate storage cap of 20 collections includes hidden collections. Sample monthly prices are LKR 0, 1500 and 3500. Annual pricing uses ten monthly payments. Demo price edits affect only the current business.
+
+Plan selection is immediate. Cancelling renewal schedules Starter at the period boundary. Resume before then to undo it. A one-time Business trial returns to Starter after 14 days. Expiry is calculated from the local date on use. Going over limits preserves existing data and access but blocks further increases. Upcoming plan dates appear in owner notifications.
+
+The preview collects no payment data and makes no charges. Production requires server-controlled pricing, authorization, entitlements and verified payment events.
