@@ -15,7 +15,7 @@ One Node 24 project with two processes. Next.js renders the web app. NestJS veri
 Review signup abuse controls, request limits, workspace quotas, audit logging, authorization and database grants. Verify backups with a restore drill. Define retention, export and removal procedures, privacy terms and incident response. Add monitoring, readiness checks, migrations for future schema changes and rollback procedures. Run dependency audit, CI and a browser test against staging before release. Record lists show the latest 100 entries. Use synthetic data until these gates pass.
 
 ## Browser-only preview
-Without SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or API_URL, the web application opens a browser-only setup wizard for new visitors. Run npm ci, npm run build and npm run web -- -H 127.0.0.1 -p 3480. Visit http://127.0.0.1:3480. Browser data stays on this origin and does not sync to cloud. Do not use this mode for real customer data. Run node tests/browser.mjs with Chrome installed for a disposable browser smoke test.
+Without SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or API_URL, the web application displays account screens with submissions disabled. Choose Open local demo for the browser-only setup wizard. Run npm ci, npm run build and npm run web -- -H 127.0.0.1 -p 3480. Visit http://127.0.0.1:3480. Browser data stays on this origin and does not sync to cloud. Do not use this mode for real customer data. Run node tests/browser.mjs with Chrome installed for a disposable browser smoke test.
 
 ## Registration and dashboard design for version 1
 
@@ -45,3 +45,12 @@ Verify interrupted setup, Back, category changes, double submission, direct logi
 Registration and Customize use the same catalog in apps/api/src/catalog.ts. Core sections are optional for all businesses. Industry suggestions follow the selected category, with additional choices under Browse other industry tools. Custom sections use unique names and owner-defined fields. Existing field lists are preserved.
 
 The Functions step lets owners disable supported calculations independently of adding and editing records. Results are calculated from each row when viewed. Missing inputs show a dash. Decant profit deducts proportional bottle cost and packaging only. Stock alerts are shown in the table, with no external notifications. Sales, bills, attendance and scheduling are manual records. They do not move inventory, process payments or reserve external calendars.
+
+
+## Account testing
+
+With no environment file, open http://localhost:3480 for the account preview or http://localhost:3480/?demo=1 for local records. Demo mode accepts no credentials and sends no email. Exiting the demo retains browser records.
+
+For an isolated local Supabase installation, use its loopback origin and sb_publishable_ key, apply migrations 001 through 003 once in order to a fresh database, set a password for platform_runtime and use that role for DATABASE_URL. Keep credentials in the ignored .env. Use API_URL=http://localhost:4000, WEB_ORIGIN=http://localhost:3480 and PORT=4000. Enable email confirmation and allow both http://localhost:3480/ and http://localhost:3480/?recovery=1 as redirect destinations. Use a local mail catcher for test links. Launch npm run api and npm run web -- -H 127.0.0.1 -p 3480 separately after building.
+
+Test signup, email confirmation, password login, resend, magic link, recovery, password change and sign-out with disposable accounts. Verify that a second owner cannot access the first owner's business. npm test uses simulated auth responses and an ephemeral database. It does not replace integration testing.
