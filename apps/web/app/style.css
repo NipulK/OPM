@@ -828,3 +828,43 @@ article h1,
     font-size: 27px;
   }
 }
+.featureGroup {
+  border-top: 1px solid #dbe5df;
+  padding-top: 18px;
+}
+.featureGroup p {
+  font-size: 14px;
+  margin: 5px 0 12px;
+}
+.featureGroup .choice small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #526862;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+.featureGroup details {
+  margin-top: 12px;
+}
+.setup .featureGroup details label {
+  display: flex;
+}
+.featureGroup .pair + .pair:not(:empty) {
+  margin-top: 12px;
+}
+.choice input {
+  flex: none;
+}
+.dash .origin {
+  display: inline;
+  color: #126453;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+.calcHint {
+  background: #e7f3ef;
+  border-radius: 10px;
+  padding: 14px;
+}

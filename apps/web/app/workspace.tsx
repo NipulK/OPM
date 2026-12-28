@@ -27,6 +27,8 @@ import { summarize } from "../../api/src/overview";
 import Wizard from "./setup";
 import {
   allowed,
+  calculation,
+  result,
   compatible,
   unique,
   type Setup,
@@ -173,8 +175,14 @@ export default function Workspace({
     P("");
     if (local) localStorage.setItem("active", next);
   }
+  const computed =
+    mod && mod.calculate !== false ? calculation(mod) : undefined;
+  const today = new Date().toLocaleDateString("sv-SE");
   const visible = rows.filter((r) =>
-    r.fields.join(" ").toLowerCase().includes(query.toLowerCase()),
+    [...r.fields, computed && mod ? result(mod, r.fields, today) : ""]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.toLowerCase()),
   );
   const icons = [Users, CalendarDays, Wallet, Package, Briefcase, BookOpen];
   const brand = (
@@ -403,6 +411,16 @@ export default function Workspace({
                 </div>
               ))}
             </div>
+            {computed && (
+              <p className="calcHint">
+                {computed} is calculated automatically.{" "}
+                {mod.name === "Decants"
+                  ? "Profit uses the selling price minus packaging and the proportional cost of perfume."
+                  : mod.name === "Stylist schedule"
+                    ? "Enter start time as HH:MM in 24-hour format."
+                    : "Enter all calculation inputs, including zero where applicable."}
+              </p>
+            )}
             <section className="data">
               <div className="bar tools">
                 <label>
@@ -426,6 +444,7 @@ export default function Workspace({
                       {mod.fields.map((f) => (
                         <th key={f.name}>{f.name}</th>
                       ))}
+                      {computed && <th>{computed}</th>}
                       <th />
                     </tr>
                   </thead>
@@ -442,6 +461,11 @@ export default function Workspace({
                             {r.fields[i] ?? "—"}
                           </td>
                         ))}
+                        {computed && (
+                          <td>
+                            <b>{result(mod, r.fields, today)}</b>
+                          </td>
+                        )}
                         <td>
                           {allowed(mod, "edit") && (
                             <button
@@ -555,6 +579,9 @@ export default function Workspace({
                     <input
                       name="value"
                       type={f.type}
+                      placeholder={
+                        f.name === "Start time" ? "HH:MM" : undefined
+                      }
                       step="any"
                       defaultValue={edit?.fields[i] ?? ""}
                       required={f.required}

@@ -15,7 +15,13 @@ import {
   Flower2,
   Wrench,
 } from "lucide-react";
-import { allowed, type Feature, type Setup } from "../../api/src/catalog";
+import {
+  group,
+  calculation,
+  allowed,
+  type Feature,
+  type Setup,
+} from "../../api/src/catalog";
 import { highlights, type Summary } from "../../api/src/overview";
 const icons: Record<string, typeof Users> = {
   Members: Users,
@@ -155,6 +161,7 @@ export default function Dashboard({
                 <span>
                   {m.name}
                   <small>
+                    <strong className="origin">{group(m.name)}</strong> · {""}
                     {m.fields
                       .slice(1, 4)
                       .map((f) => f.name)
@@ -173,6 +180,7 @@ export default function Dashboard({
                   allowed(m, "add") && "Add",
                   allowed(m, "edit") && "Edit",
                   "Add field",
+                  m.calculate !== false && calculation(m),
                 ]
                   .filter(Boolean)
                   .map((f) => (

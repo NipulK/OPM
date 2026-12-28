@@ -2,6 +2,11 @@ import { useState } from "react";
 import { Check, ArrowRight, Layers, Plus } from "lucide-react";
 import {
   templates,
+  choices,
+  core,
+  allIndustry,
+  calculation,
+  group,
   collection,
   unique,
   type Setup,
@@ -30,9 +35,14 @@ const blank: Setup = {
   },
   modules: templates.Gym.map(collection),
 };
-const options = [...new Set(Object.values(templates).flat())].sort();
+
 const actions = (m: Feature) =>
-  ["View", m.add !== false && "Add", m.edit !== false && "Edit"]
+  [
+    "View",
+    m.calculate !== false && calculation(m),
+    m.add !== false && "Add",
+    m.edit !== false && "Edit",
+  ]
     .filter(Boolean)
     .join(" · ");
 export default function Wizard({
@@ -54,6 +64,36 @@ export default function Wizard({
     [custom, write] = useState("");
   const { step, modules, details } = d;
   const active = modules.filter((m) => m.enabled !== false);
+  const groups = choices(d.category, modules);
+  function list(names: string[]) {
+    return (
+      <div className="pair">
+        {names.map((name) => {
+          const m = modules.find((x) => x.name === name) ?? collection(name);
+          return (
+            <label className="choice" key={name}>
+              <input
+                type="checkbox"
+                checked={active.some((x) => x.name === name)}
+                onChange={() => toggle(name)}
+              />
+              <span>
+                {name}
+                <small>
+                  {calculation(m) ??
+                    (m.fields
+                      .slice(1, 4)
+                      .map((f) => f.name)
+                      .join(" · ") ||
+                      "Choose your fields next")}
+                </small>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    );
+  }
   function patch(changes: Partial<Setup>) {
     warn("");
     set({ ...d, ...changes });
@@ -66,6 +106,8 @@ export default function Wizard({
   }
   function toggle(name: string) {
     const m = modules.find((x) => x.name === name);
+    if (!m && modules.some((x) => x.name.toLowerCase() === name.toLowerCase()))
+      return warn("A feature with this name already exists.");
     if (m) update(m, { enabled: m.enabled === false });
     else if (modules.length >= 20) warn("You can have up to 20 features.");
     else patch({ modules: [...modules, collection(name)] });
@@ -78,6 +120,16 @@ export default function Wizard({
       !unique([...modules.map((m) => m.name), name])
     )
       return warn("Choose a different feature name.");
+    if (
+      [...core, ...allIndustry].some(
+        (n) => n.toLowerCase() === name.toLowerCase(),
+      )
+    )
+      return warn(
+        "This feature is already in the catalog. Select it above or use another name.",
+      );
+    if (modules.length >= 20)
+      return warn("You can store up to 20 features, including hidden ones.");
     toggle(name);
     write("");
   }
@@ -294,19 +346,42 @@ export default function Wizard({
                     {active.length} selected · Choose what appears on your
                     dashboard.
                   </p>
-                  <div className="pair">
-                    {[
-                      ...new Set([...modules.map((m) => m.name), ...options]),
-                    ].map((name) => (
-                      <label className="choice" key={name}>
-                        <input
-                          type="checkbox"
-                          checked={active.some((m) => m.name === name)}
-                          onChange={() => toggle(name)}
-                        />
-                        {name}
-                      </label>
-                    ))}
+                  <div className="featureGroup">
+                    <h3>Core</h3>
+                    <p>Available to every business</p>
+                    {list(groups.core)}
+                  </div>
+                  <div className="featureGroup">
+                    <h3>Industry-specific</h3>
+                    {groups.recommended.length > 0 ? (
+                      <>
+                        <p>Recommended for {d.category}</p>
+                        {list(groups.recommended)}
+                      </>
+                    ) : (
+                      <p>Pick tools from any industry.</p>
+                    )}
+                    {list(
+                      groups.other.filter((n) =>
+                        modules.some((m) => m.name === n),
+                      ),
+                    )}
+                    <details>
+                      <summary>Browse other industry tools</summary>
+                      {list(
+                        groups.other.filter(
+                          (n) => !modules.some((m) => m.name === n),
+                        ),
+                      )}
+                    </details>
+                  </div>
+                  <div className="featureGroup">
+                    <h3>Custom</h3>
+                    <p>
+                      Create your own section and add its fields in the next
+                      step.
+                    </p>
+                    {list(groups.custom)}
                   </div>
                   <div className="line">
                     <label>
@@ -345,6 +420,18 @@ export default function Wizard({
                         {m.name} · {actions(m)}
                       </summary>
                       <div className="line">
+                        {calculation(m) && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={m.calculate !== false}
+                              onChange={(e) =>
+                                update(m, { calculate: e.target.checked })
+                              }
+                            />
+                            {calculation(m)}
+                          </label>
+                        )}
                         {(["add", "edit"] as const).map((k) => (
                           <label key={k}>
                             <input
@@ -466,7 +553,7 @@ export default function Wizard({
                   </p>
                   {active.map((m) => (
                     <div key={m.name}>
-                      <b>{m.name}</b> · {actions(m)}
+                      <b>{m.name}</b> · {group(m.name)} · {actions(m)}
                       <p>{m.fields.map((f) => f.name).join(", ")}</p>
                     </div>
                   ))}
