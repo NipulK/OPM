@@ -101,7 +101,8 @@ async function scoped<T>(
 ) {
   if (!token?.startsWith("Bearer ")) throw new UnauthorizedException();
   const { data, error } = await auth.auth.getUser(token.slice(7));
-  if (error || !data.user) throw new UnauthorizedException();
+  if (error || !data.user?.email_confirmed_at)
+    throw new UnauthorizedException();
   const owner = data.user.id;
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('app.actor',${owner},true)`;
