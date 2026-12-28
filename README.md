@@ -39,3 +39,9 @@ New owners use a single workspace. The picker remains available for existing mul
 ### Acceptance tests
 
 Verify interrupted setup, Back, category changes, double submission, direct login, mobile navigation, owner isolation, rejected edits when disabled, restoration of hidden records and migration of existing accounts. Test on staging before release.
+
+## Feature catalog
+
+Registration and Customize use the same catalog in apps/api/src/catalog.ts. Core sections are optional for all businesses. Industry suggestions follow the selected category, with additional choices under Browse other industry tools. Custom sections use unique names and owner-defined fields. Existing field lists are preserved.
+
+The Functions step lets owners disable supported calculations independently of adding and editing records. Results are calculated from each row when viewed. Missing inputs show a dash. Decant profit deducts proportional bottle cost and packaging only. Stock alerts are shown in the table, with no external notifications. Sales, bills, attendance and scheduling are manual records. They do not move inventory, process payments or reserve external calendars.
