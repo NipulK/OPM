@@ -72,3 +72,17 @@ Open Overview in the local demo. Enable editing for the source collection and ad
 Sales create a linked order when Orders and Add are enabled. Use Workflow history to reverse the latest unchanged operation for a record. Reversing a linked sale requires editing access to Orders. Monthly workflow totals cover only confirmed, unreversed actions and exclude unrelated manual records. Stock warnings use the last active sale threshold for each item.
 
 These actions use browser storage, do not charge customers and are unavailable in cloud mode. Use a single tab and sample data. A future server implementation needs database transactions, idempotency and owner checks before multi-user use.
+
+## Phase 6 local team preview
+
+Open Team & access in the local demo. Add a sample employee, select a preset and adjust View, Add and Edit per collection. Viewer starts with read access, Staff adds creation and Manager adds editing. The business settings cap those grants. Newly added collections start hidden for existing employees. Workflow access is a separate choice that includes workflow totals and history. It requires editing the source and adding to Orders when linked orders are enabled.
+
+Preview changes affect the current browser's demo records. Return to owner restores the owner interface. Reloading also returns to the owner. Deactivating an employee blocks their preview and preserves their settings. Team entries are separate from Staff records. This simulation provides no authentication or security boundary. Server-side memberships, identity verification and authorization are still needed before real employee use.
+
+Run npm test for the local collection matrix, calculated fields, industry workflows, account simulations and database isolation checks. The matrix exercises each category's recommended tools plus every core collection and a custom example. Browser testing is separate.
+
+## Phase 7 local financial reports
+
+Open Financial reports in the owner demo. Filter by inclusive local dates and export the full filtered transaction list as CSV or print the report. Other income and Expenses are optional core collections. Use dated entries with positive amounts and enter each receipt or expense once.
+
+The report sums unreversed workflow receipts, Membership payments and Other income. It subtracts direct costs saved with sales and dated Expenses. Net margin divides that result by recorded income. Balances are current invoice and student fee amounts outstanding, independent of the selected dates. Manual orders, counter sales, dated café bills and service history have no payment confirmation and appear separately. Earlier café bills need a Date field and value to appear. Linked orders are skipped to prevent duplicate sales. Only enabled collections contribute. Currency is displayed using the business setting, with two decimal places and no conversion. This is a management summary of recorded entries, not an audited profit statement.
