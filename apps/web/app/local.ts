@@ -1,3 +1,4 @@
+import { guard, changePlan } from "./plans";
 import type { Space, Row } from "./workspace";
 import { permitted, replaceMember } from "./permissions";
 import { result, allowed, compatible, type Setup } from "../../api/src/catalog";
@@ -61,12 +62,25 @@ export function localRequest(
   if (!space || (actor && id !== workspace))
     throw Error("Workspace access denied.");
   const accessible = permitted(space, actor);
-  if (actor && data && ["team", "fields", "settings"].includes(action))
+  if (
+    actor &&
+    data &&
+    ["team", "fields", "settings", "subscription"].includes(action)
+  )
     throw Error("Owner access required.");
+  const today = new Date().toLocaleDateString("sv-SE");
+  if (action === "subscription" && data) {
+    if (JSON.stringify(data.before) !== JSON.stringify(space.subscription))
+      throw Error("Subscription changed. Reload to continue.");
+    space.subscription = changePlan(space.subscription, data.change, today);
+    return save(space);
+  }
   if (action === "team" && data) {
     if (JSON.stringify(space.team ?? []) !== JSON.stringify(data.before))
       throw Error("The team changed. Reload before editing.");
-    space.team = replaceMember(space, data.person);
+    const team = replaceMember(space, data.person);
+    guard(space, { ...space, team }, today);
+    space.team = team;
     return save(space);
   }
   if (action === "overview" && path.split("/")[3])
@@ -85,6 +99,7 @@ export function localRequest(
       !compatible(space.modules, data.modules)
     )
       throw Error("Reload before changing settings.");
+    guard(space, { ...space, modules: data.modules }, today);
     space.modules = data.modules;
     return save(space);
   }
