@@ -1,3 +1,4 @@
+import { planReminder } from "./plans";
 import { useEffect, useState, useMemo } from "react";
 import { Bell, Clock, CheckCheck } from "lucide-react";
 import {
@@ -38,7 +39,16 @@ export function useInbox(space: Space | undefined, actor: string) {
     const db: Store = JSON.parse(
       localStorage.getItem("openbase-preview-1") ?? '{"records":{}}',
     );
-    return { prefs, items: alerts(db, space, today, prefs) };
+    return {
+      prefs,
+      items: alerts(
+        db,
+        space,
+        today,
+        prefs,
+        planReminder(space.subscription, today, prefs.days, actor),
+      ),
+    };
   }, [space, key, today, tick]);
   function save(changes: Partial<Inbox>) {
     try {
@@ -60,7 +70,7 @@ export default function Notifications({
   open,
 }: {
   inbox: ReturnType<typeof useInbox>;
-  open: (name: string) => void;
+  open: (name: string, plan: boolean) => void;
 }) {
   const { items, prefs, today, save, unread, error } = inbox;
   const [tab, choose] = useState("Inbox");
@@ -253,7 +263,7 @@ export default function Notifications({
                 <button
                   onClick={() => {
                     mark([x.id], { read: true });
-                    open(x.source);
+                    open(x.source, x.id.startsWith("plan:"));
                   }}
                 >
                   Open {x.source}

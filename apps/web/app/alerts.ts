@@ -32,8 +32,14 @@ export function later(day: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-export function alerts(db: Store, b: Business, today: string, prefs: Inbox) {
-  const items: Notice[] = [];
+export function alerts(
+  db: Store,
+  b: Business,
+  today: string,
+  prefs: Inbox,
+  extra?: Notice,
+) {
+  const items: Notice[] = extra ? [extra] : [];
   const horizon = later(today, prefs.days);
   const thresholds = new Map<string, number>();
   for (const e of db.events?.[b.id] ?? []) {
