@@ -1,0 +1,41 @@
+# Openbase — owner workspace pilot
+
+One Node 24 project with two processes. Next.js renders the web app. NestJS verifies Supabase email sessions and uses Prisma with PostgreSQL. Templates create named record collections. Add fields in order only. Stored values are a JSON array aligned to the field definitions. Never reorder or delete definitions without migrating existing data. No employees, payments, checkout, deletion or operational workflows yet.
+
+## Staging setup
+
+1. Create a dedicated Supabase staging project. Run all three migration.sql files in prisma/migrations in ascending order once as database administrator in a fresh database. The role name is cluster-wide. Set a strong random password for platform_runtime securely with psql's interactive password command. Do not give the app an administrator URL. Check grants and RLS after migration.
+2. Copy .env.example to .env locally. Supply the runtime PostgreSQL connection with TLS, Supabase project URL and publishable key. Set the Auth site URL and allowed redirect to the web origin. Use exact origins without trailing slashes. Configure email delivery. Never commit passwords or service keys.
+3. Run npm ci, npm test and npm run build. In separate terminals run npm run api and PORT=3000 npm run web. Open http://localhost:3000. API health is /health. Tests use ephemeral PGlite and require no account.
+4. Deploy the Dockerfile twice as separate web and API services. Use npm run api for API and npm run web for web. Each service needs its own PORT from the host. Both need SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Only API needs DATABASE_URL and WEB_ORIGIN. Only web needs API_URL. Set HTTPS origins, update Auth redirects and redeploy. Never expose the database URL to the web service.
+5. Sign in with two separate test accounts. Create a gym and a cafe, add fields and records, reload and verify persistence. Test direct cross-account reads and writes with each account's bearer token, including forged IDs and expired sessions. Test sign-out, email delivery, missing configuration, duplicate fields and simultaneous writes.
+
+## Before real customer data
+
+Review signup abuse controls, request limits, workspace quotas, audit logging, authorization and database grants. Verify backups with a restore drill. Define retention, export and removal procedures, privacy terms and incident response. Add monitoring, readiness checks, migrations for future schema changes and rollback procedures. Run dependency audit, CI and a browser test against staging before release. Record lists show the latest 100 entries. Use synthetic data until these gates pass.
+
+## Browser-only preview
+Without SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or API_URL, the web application opens a browser-only setup wizard for new visitors. Run npm ci, npm run build and npm run web -- -H 127.0.0.1 -p 3480. Visit http://127.0.0.1:3480. Browser data stays on this origin and does not sync to cloud. Do not use this mode for real customer data. Run node tests/browser.mjs with Chrome installed for a disposable browser smoke test.
+
+## Registration and dashboard design for version 1
+
+New owners use a single workspace. The picker remains available for existing multi-workspace accounts. Existing databases with migrations 001 and 002 need 003_setup before the API is restarted. Preview data on an existing origin is preserved. Use a fresh browser profile to test first registration.
+
+1. Verify the owner through Supabase. Collect name and optional phone. Keep email links available and let Supabase handle passwords if offered.
+2. Register one business inside Openbase. Collect name, country and currency with optional logo, address and contact details.
+3. Choose Gym, Café, Education, Retail, Garage, Salon, Perfume shop or Custom. Suggest features by category. Confirm before replacing manual choices.
+4. Select at least one available feature or custom collection. Each feature creates a dashboard section. Overview and Settings are always present.
+5. Optionally customize actions and fields. For example, ZARQ can enable viewing and adding fragrances, disable editing and add a Bottle size (ml) field. Editing requires viewing. Offer only implemented actions.
+6. Review and confirm. Open the branded Overview with selected sections, actual record counts and allowed actions. Returning owners go directly here without a picker. Save each step and resume incomplete registrations. On lookup failure offer Retry.
+
+### Implementation decisions
+
+- Keep Workspace as the business boundary. Use an owner profile keyed by verified user ID with draft, revision and primary workspace reference. Keep the schema flexible for future multiple businesses. Workspace stores details and feature settings. Settings changes compare the original module list before saving.
+- Share a catalog of stable feature and action IDs, category suggestions, defaults and dependencies between web and API. Save a copy of selections so default changes do not affect existing owners.
+- GET /onboarding returns progress or the dashboard destination. PUT /onboarding/draft saves validated steps. POST /onboarding/complete locks the profile, checks the revision and creates workspace, collections and primary reference in one transaction. Repeat submissions return the existing workspace. The direct POST /spaces creation path has been retired.
+- Apply owner isolation to new tables. Enforce feature and action settings in the API on every read and write. Settings can disable and restore sections without deleting records. Preserve module storage keys and append fields only because record values are positional.
+- Map a single existing workspace directly to the dashboard. Preserve current access for existing multi-workspace owners pending a separate decision. Keep demo data separate.
+
+### Acceptance tests
+
+Verify interrupted setup, Back, category changes, double submission, direct login, mobile navigation, owner isolation, rejected edits when disabled, restoration of hidden records and migration of existing accounts. Test on staging before release.
