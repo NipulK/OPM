@@ -1,0 +1,13 @@
+CREATE ROLE platform_runtime LOGIN NOSUPERUSER NOBYPASSRLS;
+CREATE TABLE "Workspace"(id uuid PRIMARY KEY, owner uuid NOT NULL, name text NOT NULL, category text NOT NULL, modules jsonb NOT NULL);
+CREATE INDEX workspace_owner ON "Workspace"(owner);
+CREATE TABLE "Entry"(id uuid PRIMARY KEY, workspace uuid REFERENCES "Workspace"(id) NOT NULL, module text NOT NULL, fields jsonb NOT NULL, created timestamptz DEFAULT now() NOT NULL);
+CREATE INDEX entry_lookup ON "Entry"(workspace,module,created);
+REVOKE ALL ON "Workspace","Entry" FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO platform_runtime;
+GRANT SELECT,INSERT ON "Workspace","Entry" TO platform_runtime;
+GRANT UPDATE(modules) ON "Workspace" TO platform_runtime;
+ALTER TABLE "Workspace" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Entry" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_workspace ON "Workspace" TO platform_runtime USING (owner = nullif(current_setting('app.actor',true),'')::uuid);
+CREATE POLICY own_entry ON "Entry" TO platform_runtime USING (EXISTS (SELECT FROM "Workspace" w WHERE w.id=workspace));

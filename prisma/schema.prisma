@@ -1,0 +1,32 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model Workspace {
+ id String @id @db.Uuid
+ owner String @db.Uuid
+ name String
+ category String
+ modules Json
+ details Json @default("{}")
+ records Entry[]
+}
+model Entry {
+ id String @id @db.Uuid
+ workspace String @db.Uuid
+ parent Workspace @relation(fields:[workspace], references:[id])
+ module String
+ fields Json
+ created DateTime @default(now()) @db.Timestamptz
+ @@index([workspace,module,created])
+}
+
+model Profile {
+ owner String @id @db.Uuid
+ draft Json @default("{}")
+ revision Int @default(0)
+ primaryId String? @map("primary_id") @db.Uuid
+}
