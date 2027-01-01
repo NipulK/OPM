@@ -273,81 +273,83 @@ export default function Workspace({
             ))}
           </select>
         )}
-        <button
-          className={index === -1 ? "active" : ""}
-          onClick={() => switchTo(id)}
-        >
-          <Blocks />
-          Overview
-        </button>
-        {local && (
+        <nav className="navItems" aria-label="Workspace navigation">
           <button
-            className={index === -4 ? "active" : ""}
-            onClick={() => switchTo(id, -4)}
+            className={index === -1 ? "active" : ""}
+            onClick={() => switchTo(id)}
           >
-            <Bell />
-            Notifications
-            {inbox.unread > 0 && (
-              <span
-                className="alertCount"
-                aria-label={inbox.unread + " unread"}
-              >
-                {inbox.unread}
-              </span>
-            )}
+            <Blocks />
+            Overview
           </button>
-        )}
-        <small>COLLECTIONS</small>
-        <div className="links">
-          {space?.modules.map((m, i) => {
-            if (m.enabled === false) return null;
-            const Icon = icons[i % icons.length];
-            return (
-              <button
-                key={m.name}
-                disabled={busy}
-                className={index === i ? "active" : ""}
-                onClick={() => switchTo(id, i)}
-              >
-                <Icon />
-                {m.name}
-              </button>
-            );
-          })}
-        </div>
-        {local && !actor && (
-          <button
-            className={index === -3 ? "active" : ""}
-            onClick={() => switchTo(id, -3)}
-          >
-            <Wallet />
-            Financial reports
-          </button>
-        )}
-        {local && !actor && (
-          <button
-            className={index === -2 ? "active" : ""}
-            onClick={() => switchTo(id, -2)}
-          >
-            <Users />
-            Team & access
-          </button>
-        )}
-        {local && !actor && (
-          <button
-            className={index === -5 ? "active" : ""}
-            onClick={() => switchTo(id, -5)}
-          >
-            <CreditCard />
-            Subscription
-          </button>
-        )}
-        {!actor && (
-          <button onClick={() => configure(true)}>
-            <Columns3 />
-            Feature settings
-          </button>
-        )}
+          {local && (
+            <button
+              className={index === -4 ? "active" : ""}
+              onClick={() => switchTo(id, -4)}
+            >
+              <Bell />
+              Notifications
+              {inbox.unread > 0 && (
+                <span
+                  className="alertCount"
+                  aria-label={inbox.unread + " unread"}
+                >
+                  {inbox.unread}
+                </span>
+              )}
+            </button>
+          )}
+          <small>COLLECTIONS</small>
+          <div className="links">
+            {space?.modules.map((m, i) => {
+              if (m.enabled === false) return null;
+              const Icon = icons[i % icons.length];
+              return (
+                <button
+                  key={m.name}
+                  disabled={busy}
+                  className={index === i ? "active" : ""}
+                  onClick={() => switchTo(id, i)}
+                >
+                  <Icon />
+                  {m.name}
+                </button>
+              );
+            })}
+          </div>
+          {local && !actor && (
+            <button
+              className={index === -3 ? "active" : ""}
+              onClick={() => switchTo(id, -3)}
+            >
+              <Wallet />
+              Financial reports
+            </button>
+          )}
+          {local && !actor && (
+            <button
+              className={index === -2 ? "active" : ""}
+              onClick={() => switchTo(id, -2)}
+            >
+              <Users />
+              Team & access
+            </button>
+          )}
+          {local && !actor && (
+            <button
+              className={index === -5 ? "active" : ""}
+              onClick={() => switchTo(id, -5)}
+            >
+              <CreditCard />
+              Subscription
+            </button>
+          )}
+          {!actor && (
+            <button onClick={() => configure(true)}>
+              <Columns3 />
+              Feature settings
+            </button>
+          )}
+        </nav>
         <div className="foot">
           {local ? (
             <button onClick={signOut}>Exit local demo</button>
@@ -439,7 +441,10 @@ export default function Workspace({
         ) : space && mod ? (
           <>
             <div className="bar heading">
-              <h1>{mod.name}</h1>
+              <div className="headingCopy">
+                <p>COLLECTION</p>
+                <h1>{mod.name}</h1>
+              </div>
               {allowed(mod, "add") && (
                 <button
                   className="cta"
